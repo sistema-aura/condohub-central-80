@@ -75,6 +75,9 @@ function EdificioPage() {
   const [codigoAcesso, setCodigoAcesso] = useState("");
   const [pin, setPin] = useState("");
   const [verPin, setVerPin] = useState(false);
+  const [lpUser, setLpUser] = useState("");
+  const [lpPass, setLpPass] = useState("");
+  const [verLp, setVerLp] = useState(false);
 
   const edificio = useQuery({
     queryKey: ["edificio", id],
@@ -89,16 +92,18 @@ function EdificioPage() {
     if (!edificio.data) return;
     setCodigoAcesso((edificio.data as { banco_codigo_acesso?: string | null }).banco_codigo_acesso ?? "");
     setPin((edificio.data as { banco_pin?: string | null }).banco_pin ?? "");
+    setLpUser(edificio.data.lusopay_utilizador ?? "");
+    setLpPass(edificio.data.lusopay_password ?? "");
   }, [edificio.data]);
 
   const guardarBanco = useMutation({
-    mutationFn: async (values: { banco_codigo_acesso: string | null; banco_pin: string | null }) => {
+    mutationFn: async (values: { banco_codigo_acesso?: string | null; banco_pin?: string | null; lusopay_utilizador?: string | null; lusopay_password?: string | null }) => {
       const { error } = await supabase.from("edificios").update(values).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["edificio", id] });
-      toast.success("Dados do banco guardados.");
+      toast.success("Dados de acesso guardados.");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -322,6 +327,42 @@ function EdificioPage() {
                   {guardarBanco.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Guardar
                 </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Landmark className="h-4 w-4 text-primary" />
+                Acesso à LusoPay
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  guardarBanco.mutate({
+                    lusopay_utilizador: lpUser.trim() || null,
+                    lusopay_password: lpPass.trim() || null,
+                  });
+                }}
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="lp-user">Nome de utilizador</Label>
+                  <Input id="lp-user" value={lpUser} onChange={(e) => setLpUser(e.target.value)} maxLength={100} autoComplete="off" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lp-pass">Palavra-passe</Label>
+                  <div className="flex gap-2">
+                    <Input id="lp-pass" type={verLp ? "text" : "password"} value={lpPass} onChange={(e) => setLpPass(e.target.value)} maxLength={100} autoComplete="new-password" placeholder="••••" />
+                    <Button type="button" variant="outline" size="icon" title={verLp ? "Ocultar" : "Mostrar"} onClick={() => setVerLp((v) => !v)}>
+                      {verLp ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </div>
+                <Button type="submit" disabled={guardarBanco.isPending}>Guardar</Button>
               </form>
             </CardContent>
           </Card>
