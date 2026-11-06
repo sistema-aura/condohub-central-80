@@ -1,0 +1,1 @@
+ALTER TABLE public.edificios ADD COLUMN lusopay_utilizador text, ADD COLUMN lusopay_password text;

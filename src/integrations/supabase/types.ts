@@ -335,6 +335,8 @@ export type Database = {
           id: string
           identificacao_interna: string | null
           localidade: string | null
+          lusopay_password: string | null
+          lusopay_utilizador: string | null
           morada: string | null
           nome: string
           observacoes: string | null
@@ -352,6 +354,8 @@ export type Database = {
           id?: string
           identificacao_interna?: string | null
           localidade?: string | null
+          lusopay_password?: string | null
+          lusopay_utilizador?: string | null
           morada?: string | null
           nome: string
           observacoes?: string | null
@@ -369,6 +373,8 @@ export type Database = {
           id?: string
           identificacao_interna?: string | null
           localidade?: string | null
+          lusopay_password?: string | null
+          lusopay_utilizador?: string | null
           morada?: string | null
           nome?: string
           observacoes?: string | null
