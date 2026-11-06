@@ -148,6 +148,13 @@
       "when": 1792070928398,
       "tag": "0020_despesas_administrativas",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793969889965,
+      "tag": "0021_edificios_lusopay",
+      "breakpoints": true
     }
   ]
 }
