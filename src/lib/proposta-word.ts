@@ -5,7 +5,7 @@ import {
 } from "docx";
 import capaProposta from "@/assets/capa-proposta.png";
 
-export const PRECOS = { fracao: 8.5, loja: 6.5, elevador: 2.5, garagem: 3, estacionamento: 2, manutencao: 15 };
+export const PRECOS = { fracao: 7, loja: 4, elevador: 2.5, garagem: 3, estacionamento: 2, manutencao: 15 };
 export const IVA = 0.23;
 
 export type Proposta = {
