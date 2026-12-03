@@ -159,3 +159,51 @@ test("a failed destination is not acknowledged and other destinations still rece
   assert.deepEqual(sent.sort(), [1, 2]);
   assert.equal(writes.length, 0);
 });
+test("single daily 10:30 pass delivers assemblies plus per-person agenda, inspections and declarations", async () => {
+  fixture({
+    telegram_config: chats,
+    edificios: [{ id: "b", nome: "Prédio Central", identificacao_interna: "010" }],
+    assembleias: [
+      { id: "a1", edificio_id: "b", data_hora: new Date(Date.now() + 5 * 86400000).toISOString(), convocatoria_enviada: false },
+    ],
+    tarefas: [
+      { titulo: "Tratar seguro", para_pessoa: "Dina", de_pessoa: "Leonor", estado: "pendente", edificio_id: "b" },
+    ],
+    vistorias: [
+      { edificio_id: "b", data: "2026-12-04", notas: "Ver lâmpada", avisar_pessoas: ["Eduardo"] },
+    ],
+    declaracoes: [{ edificio_id: "b", fracao: "2.º Esq", urgente: false, reconhecida: true }],
+  });
+  const sent = [];
+  globalThis.fetch = async (_, options) => {
+    sent.push(JSON.parse(options.body));
+    return Response.json({ ok: true });
+  };
+  assert.equal((await call()).status, 200);
+  const dina = sent.filter((m) => m.chat_id === 1).map((m) => m.text).join("\n");
+  const eduardo = sent.filter((m) => m.chat_id === 2).map((m) => m.text).join("\n");
+  assert.ok(dina.includes("CONVOCATÓRIAS POR ENVIAR (1)"));
+  assert.ok(dina.includes("Tratar seguro") && !dina.includes("Ver lâmpada"));
+  assert.ok(dina.includes("Declarações por fazer (1)"));
+  assert.ok(eduardo.includes("Ver lâmpada") && !eduardo.includes("Tratar seguro"));
+  assert.ok(eduardo.includes("Declarações por fazer (1)"));
+});
+test("x-hora-lisboa only runs at 10:xx Lisbon time", async () => {
+  fixture({ telegram_config: chats });
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return Response.json({ ok: true });
+  };
+  const horaAtual = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", hour12: false }).format(new Date()),
+  );
+  const res = await call({ "x-hora-lisboa": "1" });
+  const body = await res.json();
+  if (horaAtual !== 10) {
+    assert.equal(body.ignorado, "fora de horário de Lisboa");
+    assert.equal(called, false);
+  } else {
+    assert.equal(called, true);
+  }
+});

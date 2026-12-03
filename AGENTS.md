@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Assembleias Telegram avisos
-- Cron job `telegram-avisos-diario` (pg_cron, daily 08:00) calls `/api/public/telegram/avisos` (dev stable URL) with `x-avisos-token` read from `private.app_secrets` via `public.check_avisos_token(text)`; keep that contract intact when editing the route.
+- Keep only one pg_cron job (`telegram-avisos-diario`, scheduled at `30 9,10 * * *` and gated in SQL to Lisbon hour 10) calling `/api/public/telegram/avisos` with `x-avisos-token` checked via `public.check_avisos_token(text)` so all daily alerts (assemblies, agenda, inspections, declarations, contracts) run once a day at 10:30 Lisbon without minute-by-minute reminder polling.
 - The bot chat is stored in `public.telegram_config`; users link it from the Assembleias page (bot @CDinamico_avisosbot). Switch the cron URL to the published stable URL when the app goes live.
 
 ## Declaration documents

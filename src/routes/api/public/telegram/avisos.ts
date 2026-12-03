@@ -36,14 +36,13 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
         const { data: valid, error: rpcError } = await supabaseAdmin.rpc("check_avisos_token", { _token: token });
         if (rpcError || valid !== true) return new Response("Unauthorized", { status: 401 });
 
-        // Os horários do cron correm em UTC a 9h,10h,14h,15h; só envia às 10h/15h de Lisboa (muda com a hora de verão).
+        // O cron corre em UTC às 9h30/10h30; só envia às 10h de Lisboa (acompanha hora de verão/inverno).
         if (request.headers.get("x-hora-lisboa") === "1") {
           const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", hour12: false }).format(new Date()));
-          if (h !== 10 && h !== 15) return Response.json({ ok: true, ignorado: "fora de horário de Lisboa" });
+          if (h !== 10) return Response.json({ ok: true, ignorado: "fora de horário de Lisboa" });
         }
         if (request.headers.get("x-modo") === "lembretes") {
-          const { sendDueReminders } = await import("@/lib/telegram-bot.server");
-          return Response.json(await sendDueReminders());
+          return Response.json({ ok: true, enviadas: 0, falhas: 0, desativado: true });
         }
         if (request.headers.get("x-modo") === "configurar-botoes") {
           const { activateTelegram } = await import("@/lib/telegram-bot.server");
@@ -92,50 +91,56 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
 
         const agora = new Date().toISOString();
 
-        // Modo Agenda (10:30, 15:30, 17:00): tarefas da agenda + declarações por fazer
-        if (request.headers.get("x-modo") === "agenda") {
-          const { data: eds } = await supabaseAdmin.from("edificios").select("id,nome,identificacao_interna");
-          const ed = (id: string | null) => {
-            const e = (eds ?? []).find((x) => x.id === id);
-            return e ? `${e.identificacao_interna ? e.identificacao_interna + " – " : ""}${e.nome}` : "";
-          };
+        const { data: eds } = await supabaseAdmin
+          .from("edificios")
+          .select("id,nome,identificacao_interna");
+        const nomeEd = (id: string | null) => {
+          const e = (eds ?? []).find((x) => x.id === id);
+          if (!e) return "Prédio";
+          return e.identificacao_interna ? `${e.identificacao_interna} · ${e.nome}` : e.nome;
+        };
+
+        const enviarResumoPendencias = async (apenasSeHouver: boolean) => {
           const ESTADO: Record<string, string> = { pendente: "🕓 Por ver", visto: "👀 Visto", em_curso: "🚶 No prédio", };
           const { data: tars } = await supabaseAdmin.from("tarefas").select("titulo,edificio_id,de_pessoa,para_pessoa,estado,prioridade,prazo,avisar_pessoas").neq("estado", "concluida").order("prazo", { nullsFirst: false });
           const { data: decs } = await supabaseAdmin.from("declaracoes").select("edificio_id,fracao,urgente,reconhecida").eq("feita", false);
           const { data: vists } = await supabaseAdmin.from("vistorias").select("edificio_id,data,notas,avisar_pessoas").eq("concluida", false).neq("avisar_pessoas", []);
           const linhaTarefa = (t: (typeof tars extends (infer U)[] | null ? U : never)) =>
-            `• ${t.prioridade ? "⚡" : ""}${t.titulo}${t.edificio_id ? ` (${ed(t.edificio_id)})` : ""}\n   ${t.de_pessoa} → ${t.para_pessoa} · ${ESTADO[t.estado] ?? t.estado}${t.prazo ? ` · até ${fmtData.format(new Date(t.prazo + "T12:00:00Z"))}` : ""}`;
-          // Pessoas que recebem os avisos de cada tarefa: as escolhidas ao criar;
-          // se não foi escolhido ninguém, vai para a pessoa a quem a tarefa se destina.
+            `• ${t.prioridade ? "⚡" : ""}${t.titulo}${t.edificio_id ? ` (${nomeEd(t.edificio_id)})` : ""}\n   ${t.de_pessoa} → ${t.para_pessoa} · ${ESTADO[t.estado] ?? t.estado}${t.prazo ? ` · até ${fmtData.format(new Date(t.prazo + "T12:00:00Z"))}` : ""}`;
           const destinatarios = (t: { para_pessoa: string; avisar_pessoas: string[] | null }) =>
             t.avisar_pessoas && t.avisar_pessoas.length ? t.avisar_pessoas : [t.para_pessoa];
           let msgDecs: string | null = null;
           if (decs?.length) {
-            const linhas = decs.map((d) => `• ${ed(d.edificio_id as string)}${d.fracao ? ` – ${d.fracao}` : ""}${d.urgente ? " ⚡URGENTE" : ""}${d.reconhecida ? " (reconhecida)" : ""}`);
+            const linhas = decs.map((d) => `• ${nomeEd(d.edificio_id as string)}${d.fracao ? ` – ${d.fracao}` : ""}${d.urgente ? " ⚡URGENTE" : ""}${d.reconhecida ? " (reconhecida)" : ""}`);
             msgDecs = `📝 Declarações por fazer (${decs.length})\n${linhas.join("\n\n")}`;
           }
           const errs: string[] = [];
-          let enviadasAgenda = 0;
+          const chatsEnviados = new Set<number>();
           for (const c of chats) {
             const pessoa = chatPessoa.get(c);
-            // Tarefas deste chat: só as marcadas para esta pessoa (ou sem destinatário conhecido vão para todos)
             const minhas = (tars ?? []).filter((t) => {
               const dest = destinatarios(t as { para_pessoa: string; avisar_pessoas: string[] | null });
-              if (!pessoa) return true; // chat sem pessoa associada recebe tudo
+              if (!pessoa) return true;
               return dest.includes(pessoa);
             });
             const msgs: string[] = [];
             if (minhas.length) msgs.push(`📋 Agenda – por concluir (${minhas.length})\n${minhas.map(linhaTarefa).join("\n\n")}`);
             const vMinhas = (vists ?? []).filter((v) => !pessoa || (v.avisar_pessoas ?? []).includes(pessoa));
-            if (vMinhas.length) msgs.push(`🔧 Vistorias por concluir (${vMinhas.length})\n${vMinhas.map((v) => `• ${ed(v.edificio_id)} · ${fmtData.format(new Date(v.data + "T12:00:00Z"))}${v.notas ? `\n   📝 ${v.notas.slice(0, 200)}` : ""}`).join("\n")}`);
+            if (vMinhas.length) msgs.push(`🔧 Vistorias por concluir (${vMinhas.length})\n${vMinhas.map((v) => `• ${nomeEd(v.edificio_id)} · ${fmtData.format(new Date(v.data + "T12:00:00Z"))}${v.notas ? `\n   📝 ${v.notas.slice(0, 200)}` : ""}`).join("\n")}`);
             if (msgDecs) msgs.push(msgDecs);
+            if (!msgs.length && apenasSeHouver) continue;
             if (!msgs.length) msgs.push(`✅ Aviso da Agenda das ${fmtHora.format(new Date())} correu: sem tarefas nem declarações por fazer.`);
             try {
               await sendOne(c, `📌 RESUMO DE PENDÊNCIAS\n${fmtData.format(new Date())} · ${fmtHora.format(new Date())}\n\n${msgs.join("\n\n")}`);
-              enviadasAgenda++;
+              chatsEnviados.add(c);
             } catch (e) { errs.push(String(e)); }
           }
-          return Response.json({ ok: true, enviadas: enviadasAgenda, erros: errs });
+          return { chatsEnviados, errs };
+        };
+
+        if (request.headers.get("x-modo") === "agenda") {
+          const { chatsEnviados, errs } = await enviarResumoPendencias(false);
+          return Response.json({ ok: true, enviadas: chatsEnviados.size, erros: errs });
         }
         const { data: ass, error: assErr } = await supabaseAdmin
           .from("assembleias")
@@ -145,16 +150,7 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
           .order("data_hora", { ascending: true });
         if (assErr) return Response.json({ error: assErr.message }, { status: 500 });
 
-        const { data: eds } = await supabaseAdmin
-          .from("edificios")
-          .select("id,nome,identificacao_interna");
-        const nomeEd = (id: string) => {
-          const e = (eds ?? []).find((x) => x.id === id);
-          if (!e) return "Prédio";
-          return e.identificacao_interna ? `${e.identificacao_interna} · ${e.nome}` : e.nome;
-        };
-
-        let enviadas = 0;
+        let enviadasGlobais = 0;
         const erros: string[] = [];
         // One invitation digest, followed by separate near-term meeting reminders.
         const convocatorias = (ass ?? []).filter((a) => !a.convocatoria_enviada && diasAte(a.data_hora) >= 0 && diasAte(a.data_hora) <= 15);
@@ -164,7 +160,7 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
           );
           try {
             await sendTelegramMessage(chatId, `✉️ CONVOCATÓRIAS POR ENVIAR (${convocatorias.length})\n\n${items.join("\n\n")}\n\n🟠 Aguarda envio · Por ordem de data`);
-            enviadas++;
+            enviadasGlobais++;
             const { error } = await supabaseAdmin.from("assembleias")
               .update({ avisada_convocatoria: true }).in("id", convocatorias.map((a) => a.id));
             if (error) erros.push(error.message);
@@ -178,7 +174,7 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
             await sendTelegramMessage(chatId,
               `📅 ${titulo}\n\n🏢 ${nomeEd(a.edificio_id)}\n\n📆 Data: ${fmtData.format(new Date(a.data_hora))}\n🕒 Hora: ${fmtHora.format(new Date(a.data_hora))}\n${a.convocatoria_enviada ? "✅ Convocatória enviada" : "🟠 Convocatória por enviar"}`,
               a.edificio_id);
-            enviadas++;
+            enviadasGlobais++;
             const { error } = await supabaseAdmin.from("assembleias").update({ avisada_reuniao: true }).eq("id", a.id);
             if (error) erros.push(error.message);
           } catch (e) { erros.push(e instanceof Error ? e.message : String(e)); }
@@ -202,7 +198,7 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
               `⚠️ CONTRATO A TERMINAR\n\n🏢 ${nomeEd(d.edificio_id as string)}\n📄 ${d.titulo}\n\n📆 Validade: ${dd}/${m}/${y} · Faltam ${dias} dias\n🟠 Decidir: cancelar ou renovar`,
               d.edificio_id as string,
             );
-            enviadas++;
+            enviadasGlobais++;
             const { error: markErr } = await supabaseAdmin
               .from("documentos")
               .update({ avisada_validade: true })
@@ -213,28 +209,18 @@ export const Route = createFileRoute("/api/public/telegram/avisos")({
           }
         }
 
-        // Declarações por fazer: lembrete diário a todos os chats (passagem da manhã)
-        const horaLx = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", hour12: false }).format(new Date()));
-        if (horaLx < 0 || request.headers.get("x-forcar-declaracoes") === "1") {
-          const { data: decs } = await supabaseAdmin
-            .from("declaracoes")
-            .select("edificio_id,fracao,urgente,reconhecida")
-            .eq("feita", false);
-          if (chats.length && decs?.length) {
-            const linhas = decs.map((d) => `• ${nomeEd(d.edificio_id as string)}${d.fracao ? ` – ${d.fracao}` : ""}${d.urgente ? " ⚡URGENTE" : ""}${d.reconhecida ? " (reconhecida)" : ""}`);
-            try {
-              for (const c of chats) await sendOne(c, `📝 Declarações por fazer (${decs.length})\n${linhas.join("\n\n")}`);
-              enviadas++;
-            } catch (e) {
-              erros.push(e instanceof Error ? e.message : String(e));
-            }
-          }
-        }
+        // Na passagem única das 10:30, junta também agenda, vistorias e declarações por pessoa.
+        const { chatsEnviados, errs: errsAgenda } = await enviarResumoPendencias(true);
+        erros.push(...errsAgenda);
+        const enviadas = enviadasGlobais + chatsEnviados.size;
 
-
-        if (enviadas === 0 && !erros.length && request.headers.get("x-sem-resumo") !== "1") {
+        if (enviadasGlobais === 0 && !erros.length && request.headers.get("x-sem-resumo") !== "1") {
           try {
-            for (const c of chats) await sendOne(c, `✅ Verificação das ${fmtHora.format(new Date())}: sem avisos pendentes.`);
+            for (const c of chats) {
+              if (!chatsEnviados.has(c)) {
+                await sendOne(c, `✅ Verificação das ${fmtHora.format(new Date())}: sem avisos pendentes.`);
+              }
+            }
           } catch (e) {
             erros.push(e instanceof Error ? e.message : String(e));
           }

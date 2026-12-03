@@ -143,9 +143,9 @@ function Page() {
               <p>Ligado a: <b>{tgStatus.data.chat.title ?? `chat ${tgStatus.data.chat.chatId}`}</b></p>
             )}
             <p className="text-muted-foreground">
-              Recebes no Telegram: convocatórias por enviar para reuniões nos próximos 15 dias e reuniões em breve (2 dias antes). Horários: 10:30 e 15:30.
+              Recebes no Telegram um resumo diário às 10:30 (hora de Lisboa) com convocatórias por enviar (15 dias), reuniões em breve (2 dias), tarefas da agenda, vistorias e declarações pendentes.
             </p>
-            <p className="text-muted-foreground">No Telegram, envie /menu para consultar pendências, confirmar conclusões e pedir lembretes para daqui a 1 ou 24 horas. Pode desfazer uma conclusão durante 10 minutos.</p>
+            <p className="text-muted-foreground">No Telegram, envie /menu para consultar pendências e confirmar conclusões. Pode desfazer uma conclusão durante 10 minutos.</p>
             <div className="flex flex-wrap gap-2 justify-end">
               <Button variant="outline" onClick={() => setTgOpen(false)}>Fechar</Button>
               {tgStatus.data?.chat && <Button variant="outline" disabled={tgBusy} onClick={testarTg}>Enviar aviso de teste</Button>}

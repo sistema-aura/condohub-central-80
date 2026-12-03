@@ -154,7 +154,7 @@ function Vistorias() {
               </div>
               <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
                 <Label className="flex items-center gap-1.5 font-semibold"><Send className="h-4 w-4 text-primary" /> Avisar no Telegram</Label>
-                <p className="text-xs text-muted-foreground">Quem marcares recebe lembretes às 10:30, 15:30 e 17:00 até carregarem em «Concluído».</p>
+                <p className="text-xs text-muted-foreground">Quem marcares recebe o aviso diário às 10:30 até carregarem em «Concluído».</p>
                 <div className="flex gap-2">{PESSOAS.map((p) => <Button key={p} type="button" size="sm" className="rounded-full" variant={avisar.includes(p) ? "default" : "outline"} onClick={() => setAvisar(avisar.includes(p) ? avisar.filter((x) => x !== p) : [...avisar, p])}>{p}</Button>)}</div>
               </div>
             </div>

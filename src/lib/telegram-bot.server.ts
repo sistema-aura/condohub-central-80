@@ -36,8 +36,6 @@ export async function activateTelegram() {
     max_connections: 1,
     drop_pending_updates: false,
   });
-  const scheduled = await db.rpc("telegram_schedule_reminders");
-  check(scheduled.error);
   return { ok: true };
 }
 async function chatConfig(id: number) {
@@ -282,33 +280,10 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
     );
     return;
   }
-  if (action.action === "later") {
+  if (action.action === "later" || action.action === "h1" || action.action === "h24") {
     await display(
       chatId,
-      `${text}\n\n⏰ Quando quer receber outro lembrete?`,
-      [
-        [
-          cb("Daqui a 1 hora", `h1:${kind}:${row.id}`),
-          cb("Daqui a 24 horas", `h24:${kind}:${row.id}`),
-        ],
-        [cb("Cancelar", `open:${kind}:${row.id}`)],
-      ],
-      messageId,
-    );
-    return;
-  }
-  if (action.action === "h1" || action.action === "h24") {
-    const due = new Date(Date.now() + (action.action === "h1" ? 1 : 24) * 3600000).toISOString();
-    const r = await db
-      .from("telegram_reminders")
-      .upsert(
-        { chat_id: chatId, kind, entity_id: row.id, due_at: due, lease_until: null },
-        { onConflict: "chat_id,kind,entity_id" },
-      );
-    check(r.error);
-    await display(
-      chatId,
-      `⏰ Lembrete agendado\n\n${date(due)} (hora de Lisboa)\n\nEste lembrete é só para si. Os resumos gerais mantêm os horários habituais.`,
+      "ℹ️ Lembretes ao minuto desativados\n\nPara poupar recursos, recebe um único resumo diário às 10:30 (hora de Lisboa).",
       [[cb("📋 Voltar à lista", `list:${kind}:0`), cb("🏠 Menu", "menu")]],
       messageId,
     );

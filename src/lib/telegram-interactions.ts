@@ -58,7 +58,6 @@ export function actionButtons(
         `done:${kind}:${id}`,
       ),
     ],
-    [cb("⏰ Lembrar mais tarde", `later:${kind}:${id}`)],
   ];
   if (buildingId)
     rows.push([
