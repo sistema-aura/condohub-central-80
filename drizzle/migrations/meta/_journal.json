@@ -155,6 +155,13 @@
       "when": 1793969889965,
       "tag": "0021_edificios_lusopay",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796299333308,
+      "tag": "0022_restrict_team_tables_rls",
+      "breakpoints": true
     }
   ]
 }

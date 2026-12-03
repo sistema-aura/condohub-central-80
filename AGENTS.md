@@ -23,3 +23,6 @@
 - Gate minutes controls on the invitation-sent form state without clearing hidden values; hiding a section must never erase historical minutes.
 - Store delivery records per fraction on each assembly and reusable fraction identifiers on the building; prior minutes retain their own delivery history.
 - Store optional minutes PDFs in the existing private document bucket and open them through signed URLs; never expose permanent public document links.
+
+## Access control
+- Gate team tables (`checks`, `vistorias`, `despesas_admin`, `propostas`, `tarefas`) in RLS via `public.has_role(auth.uid(), 'admin' | 'staff')` backed by `public.user_roles`, and assign `staff` on admin user creation; never rely on bare `USING (true)` for `authenticated`.

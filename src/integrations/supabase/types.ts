@@ -621,6 +621,25 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       vistorias: {
         Row: {
           avisar_pessoas: string[]
@@ -678,6 +697,13 @@ export type Database = {
     }
     Functions: {
       check_avisos_token: { Args: { _token: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       telegram_claim_reminders: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -704,6 +730,7 @@ export type Database = {
       }
     }
     Enums: {
+      app_role: "admin" | "staff"
       tipo_documento:
         | "luz"
         | "agua"
@@ -838,6 +865,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "staff"],
       tipo_documento: ["luz", "agua", "banco", "elevador", "seguro", "outros"],
     },
   },
