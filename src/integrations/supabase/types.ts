@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           ata_data: string | null
           ata_feita: boolean
-          ata_fracoes: Json
+          ata_fracoes: NonNullable<Json>
           ata_numero: string | null
           ata_pdf_nome: string | null
           ata_pdf_path: string | null
@@ -36,10 +36,11 @@ export type Database = {
           observacoes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ata_data?: string | null
           ata_feita?: boolean
-          ata_fracoes?: Json
+          ata_fracoes?: NonNullable<Json>
           ata_numero?: string | null
           ata_pdf_nome?: string | null
           ata_pdf_path?: string | null
@@ -60,7 +61,7 @@ export type Database = {
         Update: {
           ata_data?: string | null
           ata_feita?: boolean
-          ata_fracoes?: Json
+          ata_fracoes?: NonNullable<Json>
           ata_numero?: string | null
           ata_pdf_nome?: string | null
           ata_pdf_path?: string | null
@@ -97,6 +98,7 @@ export type Database = {
           pessoa: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dia?: string
@@ -142,6 +144,7 @@ export type Database = {
           updated_at: string
           urgente: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -213,11 +216,12 @@ export type Database = {
           descricao: string | null
           edificio_id: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           pago: boolean
           pago_em: string | null
           total: number
         }
+        ComputedFields: never
         Insert: {
           assembleia_id?: string | null
           created_at?: string
@@ -226,7 +230,7 @@ export type Database = {
           descricao?: string | null
           edificio_id: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           pago?: boolean
           pago_em?: string | null
           total?: number
@@ -239,7 +243,7 @@ export type Database = {
           descricao?: string | null
           edificio_id?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           pago?: boolean
           pago_em?: string | null
           total?: number
@@ -279,6 +283,7 @@ export type Database = {
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avisada_validade?: boolean
           created_at?: string
@@ -331,7 +336,7 @@ export type Database = {
           codigo_postal: string | null
           created_at: string
           created_by: string | null
-          fracoes_ata: Json
+          fracoes_ata: NonNullable<Json>
           id: string
           identificacao_interna: string | null
           localidade: string | null
@@ -343,6 +348,7 @@ export type Database = {
           quantidade_fracoes: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           banco_codigo_acesso?: string | null
@@ -350,7 +356,7 @@ export type Database = {
           codigo_postal?: string | null
           created_at?: string
           created_by?: string | null
-          fracoes_ata?: Json
+          fracoes_ata?: NonNullable<Json>
           id?: string
           identificacao_interna?: string | null
           localidade?: string | null
@@ -369,7 +375,7 @@ export type Database = {
           codigo_postal?: string | null
           created_at?: string
           created_by?: string | null
-          fracoes_ata?: Json
+          fracoes_ata?: NonNullable<Json>
           id?: string
           identificacao_interna?: string | null
           localidade?: string | null
@@ -388,6 +394,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -402,17 +409,18 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
-          dados: Json
+          dados: NonNullable<Json>
           id: string
           morada: string | null
           nome: string | null
           numero: string | null
           total_com_iva: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
-          dados: Json
+          dados: NonNullable<Json>
           id?: string
           morada?: string | null
           nome?: string | null
@@ -422,7 +430,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: string
           morada?: string | null
           nome?: string | null
@@ -445,10 +453,11 @@ export type Database = {
           para_pessoa: string
           prazo: string | null
           prioridade: boolean
-          respostas: Json
+          respostas: NonNullable<Json>
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avisar_pessoas?: string[] | null
           concluida_em?: string | null
@@ -462,7 +471,7 @@ export type Database = {
           para_pessoa: string
           prazo?: string | null
           prioridade?: boolean
-          respostas?: Json
+          respostas?: NonNullable<Json>
           titulo: string
           updated_at?: string
         }
@@ -479,7 +488,7 @@ export type Database = {
           para_pessoa?: string
           prazo?: string | null
           prioridade?: boolean
-          respostas?: Json
+          respostas?: NonNullable<Json>
           titulo?: string
           updated_at?: string
         }
@@ -500,6 +509,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           chat_title?: string | null
@@ -517,7 +527,7 @@ export type Database = {
       telegram_confirmations: {
         Row: {
           after_row: Json | null
-          before_row: Json
+          before_row: NonNullable<Json>
           chat_id: number
           entity_id: string
           expires_at: string
@@ -526,9 +536,10 @@ export type Database = {
           undone_at: string | null
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           after_row?: Json | null
-          before_row: Json
+          before_row: NonNullable<Json>
           chat_id: number
           entity_id: string
           expires_at?: string
@@ -539,7 +550,7 @@ export type Database = {
         }
         Update: {
           after_row?: Json | null
-          before_row?: Json
+          before_row?: NonNullable<Json>
           chat_id?: number
           entity_id?: string
           expires_at?: string
@@ -564,6 +575,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string
           id?: string
@@ -584,6 +596,7 @@ export type Database = {
           kind: string
           lease_until: string | null
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           due_at: string
@@ -622,6 +635,7 @@ export type Database = {
           notas: string | null
           pessoa: string
         }
+        ComputedFields: never
         Insert: {
           avisar_pessoas?: string[]
           concluida?: boolean
@@ -665,7 +679,7 @@ export type Database = {
     Functions: {
       check_avisos_token: { Args: { _token: string }; Returns: boolean }
       telegram_claim_reminders: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           chat_id: number
           due_at: string
@@ -684,7 +698,10 @@ export type Database = {
         Args: { _chat: number; _id: string; _undo?: boolean }
         Returns: string
       }
-      telegram_schedule_reminders: { Args: never; Returns: undefined }
+      telegram_schedule_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       tipo_documento:
